@@ -73,6 +73,10 @@ W_ROLE, W_DATA, W_USAGE, W_EXPOSURE = 0.35, 0.25, 0.20, 0.20
 LEVELS = [(75, "Critique"), (55, "Élevée"), (35, "Moyenne"), (0, "Faible")]
 
 
+# Adresses qui apparaissent dans les logs mais ne sont pas des actifs (ajoutez les vôtres)
+EXCLUDED_IPS = {"192.168.1.255", "255.255.255.255", "0.0.0.0"}
+
+
 def _ip_obj(ip):
     try:
         return ipaddress.ip_address(ip)
@@ -85,6 +89,20 @@ def is_internal(ip: str) -> bool:
     return bool(o) and any(o in net for net in INTERNAL_NETS)
 
 
+def is_non_asset(ip: str) -> bool:
+    """Broadcast, multicast, adresse non spécifiée ou IP exclue explicitement."""
+    if ip in EXCLUDED_IPS:
+        return True
+    o = _ip_obj(ip)
+    if o is None:
+        return True
+    if o.is_multicast or o.is_unspecified:
+        return True
+    # Broadcast de chaque réseau interne déclaré (ex. 192.168.10.255 pour /24)
+    return any(isinstance(net, ipaddress.IPv4Network) and o == net.broadcast_address
+               for net in INTERNAL_NETS)
+
+
 # --------------------------------------------------------------------------- #
 # Agent 1 : découverte des actifs
 # --------------------------------------------------------------------------- #
@@ -94,7 +112,10 @@ class AssetDiscoveryAgent:
         self.edges = edges.copy()
 
     def run(self):
-        h = self.hosts
+        # Écarter les non-actifs (broadcast, multicast...) des hôtes ET des relations
+        self.edges = self.edges[~self.edges["Source IP"].apply(is_non_asset)
+                                & ~self.edges["Destination IP"].apply(is_non_asset)].copy()
+        h = self.hosts[~self.hosts["ip"].apply(is_non_asset)].copy()
         h["services_exposed"] = h["services_exposed"].fillna("")
         h["services"] = h["services_exposed"].apply(lambda s: set(x for x in s.split(",") if x))
         h["internal"] = h["ip"].apply(is_internal)
@@ -105,7 +126,9 @@ class AssetDiscoveryAgent:
 
         self._add_dependencies(h)
 
-        managed = h[(h["internal"]) | (h["asset_type"] == "network_device")].copy()
+        # Inventaire = uniquement les actifs du réseau interne, sans les passerelles NAT
+        # (celles-ci se retrouvent dans external_hosts.csv)
+        managed = h[h["internal"] & ~h["ip"].isin(NAT_GATEWAYS)].copy()
         external = h[~h.index.isin(managed.index)].copy()
         managed.insert(0, "asset_id", [f"A{i:03d}" for i in range(1, len(managed) + 1)])
         return managed.reset_index(drop=True), external.reset_index(drop=True)

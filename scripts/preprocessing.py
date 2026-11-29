@@ -171,17 +171,7 @@ def build_hosts(df: pd.DataFrame) -> pd.DataFrame:
     hosts["last_seen"] = pd.concat([df.groupby("Source IP")["Timestamp"].max(),
                                     df.groupby("Destination IP")["Timestamp"].max()],
                                    axis=1).max(axis=1).reindex(hosts.index)
-
-    # Heuristique de rôle préliminaire (l'Agent de découverte l'affinera)
-    def role(r):
-        if r["services_exposed"] and r["peers_in"] >= 3 and r["peers_in"] > r["peers_out"]:
-            return "server"
-        if r["peers_out"] > 0 and r["is_private"]:
-            return "workstation"
-        if not r["is_private"]:
-            return "external"
-        return "unknown"
-    hosts["role_guess"] = hosts.apply(role, axis=1)
+    
     return hosts.reset_index()
 
 
@@ -229,7 +219,6 @@ def main():
     edges.to_csv(os.path.join(args.output, "edges.csv"), index=False)
 
     print(f"\n[done] {len(df):,} flux | {len(hosts):,} IP uniques | {len(edges):,} relations")
-    print(hosts["role_guess"].value_counts().to_string())
 
 
 if __name__ == "__main__":
