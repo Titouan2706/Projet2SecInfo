@@ -1,4 +1,4 @@
-"""Run the CICIDS2017 download, preprocessing and asset classification pipeline."""
+"""Run the CICIDS2017 download, preprocessing, asset classification and vulnerability pipeline."""
 
 import argparse
 from pathlib import Path
@@ -20,6 +20,10 @@ def main():
                         help="directory for preprocessed outputs")
     parser.add_argument("--output", type=Path, default=ROOT / "outputs",
                         help="directory for asset classification outputs")
+    parser.add_argument("--skip-vulns", action="store_true",
+                        help="skip the vulnerability agent (NVD, CISA KEV, EPSS)")
+    parser.add_argument("--offline", action="store_true",
+                        help="vulnerability agent uses only its local cache")
     args = parser.parse_args()
     if args.skip_download and args.pcap:
         parser.error("--pcap cannot be used with --skip-download")
@@ -34,6 +38,11 @@ def main():
         [sys.executable, str(SCRIPTS / "agent_discovery_classification.py"),
          "--processed", str(args.processed), "--output", str(args.output)],
     ])
+    if not args.skip_vulns:
+        stages.append([sys.executable, str(SCRIPTS / "agent_vulnerability.py"),
+                       "--assets", str(args.output / "assets.json"),
+                       "--output", str(args.output), "--cache", str(ROOT / "cache")]
+                      + (["--offline"] if args.offline else []))
     for command in stages:
         print(f"\nRunning {Path(command[1]).name}...", flush=True)
         subprocess.run(command, check=True, cwd=ROOT)
