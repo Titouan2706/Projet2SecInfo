@@ -15,7 +15,7 @@ from urllib.request import urlopen
 REVISION = "70bac6246d99cf046186a02e1cce6883e2ffe7ea"
 REPOSITORY = "https://huggingface.co/datasets/bvsam/cic-ids-2017"
 API = f"https://huggingface.co/api/datasets/bvsam/cic-ids-2017/tree/{REVISION}"
-DESTINATION = Path(__file__).resolve().parent.parent / "data" / "cicids2017"
+DESTINATION = Path(__file__).resolve().parents[2] / "data" / "cicids2017"
 EXPECTED_COUNTS = {"machine_learning": 8, "traffic_labels": 8, "pcap": 5}
 
 

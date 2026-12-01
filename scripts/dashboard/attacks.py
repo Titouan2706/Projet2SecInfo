@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from dashboard_data import load_attacks
+from scripts.dashboard.data import load_attacks
 
 
 def render(processed):

@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dashboard_data import load_csv
+from scripts.dashboard.data import load_csv
 
 
 def render(output: Path):

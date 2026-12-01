@@ -4,7 +4,7 @@ import json
 
 import streamlit as st
 
-from dashboard_data import load_csv
+from scripts.dashboard.data import load_csv
 
 COLORS = {"Critique": "#d62728", "Élevée": "#ff7f0e",
           "Moyenne": "#f2c200", "Faible": "#2ca02c"}
