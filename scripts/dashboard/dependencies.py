@@ -5,6 +5,7 @@ import json
 import streamlit as st
 
 from scripts.dashboard.data import load_csv
+from scripts.dashboard.settings import sidebar_setting
 
 COLORS = {"Critique": "#d62728", "Élevée": "#ff7f0e",
           "Moyenne": "#f2c200", "Faible": "#2ca02c"}
@@ -43,8 +44,10 @@ def build_dot(assets, edges, min_flows, max_edges):
 
 def render(assets, processed):
     st.subheader("Dépendances entre actifs (client -> serveur)")
-    min_flows = st.sidebar.slider("Cartographie : flux minimum par relation", 1, 20000, 500)
-    max_edges = st.sidebar.slider("Cartographie : nombre maximum de relations", 5, 80, 40)
+    min_flows = sidebar_setting(st.sidebar.slider, "map_min_flows",
+                                "Cartographie : flux minimum par relation", 1, 20000, value=500)
+    max_edges = sidebar_setting(st.sidebar.slider, "map_max_edges",
+                                "Cartographie : nombre maximum de relations", 5, 80, value=40)
     try:
         edges = load_csv(processed / "edges.csv")
         st.graphviz_chart(build_dot(assets, edges, min_flows, max_edges), width="stretch")

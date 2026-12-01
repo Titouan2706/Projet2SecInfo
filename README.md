@@ -38,17 +38,30 @@ powershell -ExecutionPolicy Bypass -File scripts\run.ps1
 ```
 
 With custom directories, pass `--dashboard-only --input <path> --processed <path>
---output <path>`. The sidebar can run download, preprocessing, discovery and
-classification, and vulnerability analysis individually, in that order. Each
-stage can overwrite existing outputs; its exit status and log are shown in the
-sidebar. Downloads always go to `data\cicids2017`, even with a custom input
-directory. The PCAP and offline options apply to their respective stages.
+--output <path>`. The sidebar shows controls for the selected tab: download,
+preprocessing and discovery under "Tableau de bord", graph settings under
+"Cartographie", vulnerability analysis under "Vulnérabilités", and risk and
+remediation under "Risques et remédiations". Execute the stages in that order.
+Each stage can overwrite existing outputs; its exit status and log are shown in
+the corresponding sidebar. Downloads always go to `data\cicids2017`, even with a
+custom input directory. The PCAP and offline options apply to their respective
+stages. Risk scores
+combine criticality, CVSS, CISA KEV/EPSS and observed attacks. Remediation uses
+deterministic service rules and optionally Ollama (`llama3.2` by default). The
+"Risques et remédiations" tab displays the ranking and generated Markdown report.
+Risk uses all CVEs listed in `vulns.json` and their metrics in
+`vulnerability_kb.csv`, rather than the limited `asset_vulns.csv` export.
+Missing CVSS, EPSS, KEV, or product data is flagged in the risk table and report;
+missing required inputs stop the stage. `--skip-vulns` also skips risk and
+remediation rather than reusing old vulnerability data. Existing outputs are
+not removed. The full inventory is still subject to the vulnerability agent's
+NVD query limit.
 The dashboard can start before any pipeline outputs exist. Only expose it to
 trusted users: its controls execute pipeline commands on the host. The
 dashboard uses the current asset inventory, dependency edges, cleaned flows and
 the vulnerability agent's `asset_vulns.csv`, not the unrelated precomputed
 snapshot in `Projet_Groupe_6\sortie`. Use `--skip-vulns` to omit the vulnerability
-agent; in that case, the dashboard reports that its output is unavailable.
+agent; previously generated outputs, if any, remain on disk.
 Dashboard tabs are implemented separately in the `scripts\dashboard\` modules.
 
 ## CICIDS2017 dataset
@@ -91,7 +104,7 @@ Sorties dans `outputs/` :
 | Fichier | Contenu | Pour qui |
 |---|---|---|
 | `vulns.json` | par actif : produits, nb de CVE / KEV, CVSS et EPSS max, top 50 des CVE triées (KEV > EPSS > CVSS) | agent 4 (risque) |
-| `asset_vulns.csv` | une ligne par couple actif × CVE | dashboard |
+| `asset_vulns.csv` | une ligne par couple actif × CVE retenue (50 par actif par défaut) | dashboard |
 | `vulnerability_kb.csv` | base de connaissances : une ligne par CVE, actifs touchés, liens de correctifs | livrable, agent 5 |
 
 Lancement seul :

@@ -27,6 +27,17 @@ def stage_commands(input_path, processed, output, *, pcap=False, offline=False):
                             "--assets", str(output / "assets.json"),
                             "--output", str(output), "--cache", str(ROOT / "cache")]
                            + (["--offline"] if offline else []),
+        "risk": [sys.executable, str(PIPELINES / "agent_risk.py"),
+                 "--assets", str(output / "assets.csv"),
+                 "--vulnerabilities", str(output / "vulns.json"),
+                 "--knowledge-base", str(output / "vulnerability_kb.csv"),
+                 "--processed", str(processed), "--output", str(output)],
+        "remediation": [sys.executable, str(PIPELINES / "agent_remediation.py"),
+                        "--assets", str(output / "assets.csv"),
+                        "--risks", str(output / "risks.csv"),
+                        "--vulnerabilities", str(output / "vulns.json"),
+                        "--knowledge-base", str(output / "vulnerability_kb.csv"),
+                        "--processed", str(processed), "--output", str(output)],
     }
 
 
@@ -63,6 +74,7 @@ def main():
         stages.extend([commands["preprocessing"], commands["discovery"]])
         if not args.skip_vulns:
             stages.append(commands["vulnerabilities"])
+            stages.extend([commands["risk"], commands["remediation"]])
     if args.dashboard or args.dashboard_only:
         stages.append([
             sys.executable, "-m", "streamlit", "run",
