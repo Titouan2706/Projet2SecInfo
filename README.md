@@ -45,3 +45,38 @@ converts the original CSVs to Parquet and normalizes labeled-flow timestamps to
 UTC. The captures are the original PCAPs. See the
 [official dataset page](https://www.unb.ca/cic/datasets/ids-2017.html) for
 dataset details and citation requirements.
+## Agent 3 : intelligence des vulnérabilités
+
+`scripts/agent_vulnerability.py` lit `outputs/assets.json` (agents 1 et 2) et
+associe à chaque actif ses vulnérabilités connues :
+
+1. **Empreinte** : produits probables de chaque actif (OS, Apache, OpenSSH,
+   OpenSSL, vsftpd, Samba…) et leur CPE. CICIDS2017 ne contient pas de versions
+   logicielles : on utilise la topologie publiée par l'UNB (IP → OS) et les
+   services observés. Avec `--llm`, un LLM propose des CPE pour les actifs inconnus.
+2. **NVD (API 2.0)** : CVE graves (CVSS v3 HIGH/CRITICAL, v2 HIGH) par CPE.
+3. **CISA KEV** : CVE activement exploitées, usage par des rançongiciels.
+4. **FIRST EPSS** : probabilité d'exploitation dans les 30 jours.
+
+Sorties dans `outputs/` :
+
+| Fichier | Contenu | Pour qui |
+|---|---|---|
+| `vulns.json` | par actif : produits, nb de CVE / KEV, CVSS et EPSS max, top 50 des CVE triées (KEV > EPSS > CVSS) | agent 4 (risque) |
+| `asset_vulns.csv` | une ligne par couple actif × CVE | dashboard |
+| `vulnerability_kb.csv` | base de connaissances : une ligne par CVE, actifs touchés, liens de correctifs | livrable, agent 5 |
+
+Lancement seul :
+
+```powershell
+$env:NVD_API_KEY = "..."   # optionnel mais recommandé (gratuit)
+.conda\python.exe scripts\agent_vulnerability.py --assets outputs\assets.json --output outputs
+```
+
+Sans clé NVD (https://nvd.nist.gov/developers/request-an-api-key), la NVD limite
+le débit et le premier lancement prend quelques minutes. Les réponses sont gardées
+7 jours dans `cache/` ; `--offline` n'utilise que ce cache (utile pour la démo).
+`main.py` lance cet agent après la classification (`--skip-vulns` pour l'ignorer).
+
+Limite : Ubuntu corrige souvent les failles sans changer le numéro de version
+amont, donc la liste est une liste de vulnérabilités *potentielles* à vérifier.
