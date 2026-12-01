@@ -12,7 +12,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 Then run the downloader, preprocessing, and asset discovery/classification:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\run.ps1
+.\.conda\python.exe main.py
 ```
 
 The pipeline writes intermediate files to `processed\` and asset inventories to
@@ -22,6 +22,28 @@ to reuse existing data without accessing the mirror. Run
 input and output options.
 Preprocessing accepts either the mirror's Parquet files or the original
 TrafficLabelling CSV files, but not both in the same directory.
+
+## Dashboard
+
+Launch the Streamlit dashboard after the pipeline:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run.ps1 --skip-download --dashboard
+```
+
+To display existing outputs without rerunning the pipeline, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run.ps1
+```
+
+With custom directories, pass `--dashboard-only --processed <path> --output <path>`.
+Without arguments, the dashboard expects the pipeline to have already run. The
+dashboard uses the current asset inventory, dependency edges, cleaned flows and
+the vulnerability agent's `asset_vulns.csv`, not the unrelated precomputed
+snapshot in `Projet_Groupe_6\sortie`. Use `--skip-vulns` to omit the vulnerability
+agent; in that case, the dashboard reports that its output is unavailable.
+Dashboard tabs are implemented separately in the `scripts\dashboard_*.py` modules.
 
 ## CICIDS2017 dataset
 

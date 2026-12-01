@@ -6,5 +6,9 @@ if (-not (Test-Path -LiteralPath $python)) {
     exit 1
 }
 
-& $python (Join-Path $root 'main.py') @args
+if ($args.Count -eq 0) {
+    & $python (Join-Path $root 'main.py') --dashboard-only
+} else {
+    & $python (Join-Path $root 'main.py') @args
+}
 exit $LASTEXITCODE
