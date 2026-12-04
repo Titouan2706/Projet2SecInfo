@@ -2,6 +2,31 @@
 
 ## Run the pipeline
 
+### Linux
+
+On Linux, install Miniconda if needed, create a local conda
+environment, and install the dependencies:
+
+```sh
+./scripts/setup.sh
+```
+
+Then run the downloader, preprocessing, and asset discovery/classification:
+
+```sh
+./.conda/bin/python main.py
+```
+
+The pipeline writes intermediate files to `processed/` and asset inventories to
+`outputs/`. Use `./scripts/run.sh --skip-download`
+to reuse existing data without accessing the mirror. Run
+`./scripts/run.sh --help` for
+input and output options.
+Preprocessing accepts either the mirror's Parquet files or the original
+TrafficLabelling CSV files, but not both in the same directory.
+
+### Windows
+
 On Windows, install Miniconda with winget if needed, create a local conda
 environment, and install the dependencies:
 
@@ -27,11 +52,23 @@ TrafficLabelling CSV files, but not both in the same directory.
 
 Launch the Streamlit dashboard after the pipeline:
 
+```sh
+./scripts/run.sh --skip-download --dashboard
+```
+
+On Windows:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1 --skip-download --dashboard
 ```
 
 To display existing outputs without rerunning the pipeline, run:
+
+```sh
+./scripts/run.sh
+```
+
+On Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1
@@ -43,7 +80,7 @@ preprocessing and discovery under "Tableau de bord", graph settings under
 "Cartographie", vulnerability analysis under "Vulnérabilités", and risk and
 remediation under "Risques et remédiations". Execute the stages in that order.
 Each stage can overwrite existing outputs; its exit status and log are shown in
-the corresponding sidebar. Downloads always go to `data\cicids2017`, even with a
+the corresponding sidebar. Downloads always go to `data/cicids2017`, even with a
 custom input directory. The PCAP and offline options apply to their respective
 stages. Risk scores
 combine criticality, CVSS, CISA KEV/EPSS and observed attacks. Remediation uses
@@ -60,22 +97,34 @@ The dashboard can start before any pipeline outputs exist. Only expose it to
 trusted users: its controls execute pipeline commands on the host. The
 dashboard uses the current asset inventory, dependency edges, cleaned flows and
 the vulnerability agent's `asset_vulns.csv`, not the unrelated precomputed
-snapshot in `Projet_Groupe_6\sortie`. Use `--skip-vulns` to omit the vulnerability
+snapshot in `Projet_Groupe_6/sortie`. Use `--skip-vulns` to omit the vulnerability
 agent; previously generated outputs, if any, remain on disk.
-Dashboard tabs are implemented separately in the `scripts\dashboard\` modules.
+Dashboard tabs are implemented separately in the `scripts/dashboard/` modules.
 
 ## CICIDS2017 dataset
 
 Download the labeled network flows and machine-learning features (about 550 MB)
 with Python 3:
 
+```sh
+python scripts/pipelines/download_cicids2017.py
+```
+
+On Windows:
+
 ```powershell
 python scripts\pipelines\download_cicids2017.py
 ```
 
-The files are stored in `data\cicids2017` and ignored by Git. Run the same
+The files are stored in `data/cicids2017` and ignored by Git. Run the same
 command again to verify and reuse existing files. To also download the five raw
 packet captures (about 52 GB), use:
+
+```sh
+python scripts/pipelines/download_cicids2017.py --pcap
+```
+
+On Windows:
 
 ```powershell
 python scripts\pipelines\download_cicids2017.py --pcap
@@ -108,6 +157,14 @@ Sorties dans `outputs/` :
 | `vulnerability_kb.csv` | base de connaissances : une ligne par CVE, actifs touchés, liens de correctifs | livrable, agent 5 |
 
 Lancement seul :
+
+```sh
+NVD_API_KEY="..."  # optionnel mais recommandé (gratuit)
+export NVD_API_KEY
+./.conda/bin/python scripts/pipelines/agent_vulnerability.py --assets outputs/assets.json --output outputs
+```
+
+Sous Windows :
 
 ```powershell
 $env:NVD_API_KEY = "..."   # optionnel mais recommandé (gratuit)
